@@ -58,6 +58,15 @@ p { margin: 5px 0 0; color: var(--quiet); }
 .settings { display: grid; gap: 12px; padding: 18px; }
 .settings label:not(.upload) { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
 .settings select { width: 100%; min-width: 0; padding: 8px 5px; font-size: 14px; }
+.key-fields { display: grid; gap: 7px; margin-top: 1px; }
+.key-fields input {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  padding: 9px;
+  width: 100%;
+}
+.key-fields a { color: var(--accent); }
 .languages { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .upload {
   min-height: 118px;

@@ -1,5 +1,6 @@
 const get = id => document.getElementById(id);
-const options = ["file", "source", "target", "engine", "mode", "mask"].map(get);
+const options = ["file", "source", "target", "engine", "mode", "mask", "gemini-key"].map(get).filter(Boolean);
+const localBrowser = window.LayoutAIBrowser;
 const samples = [...document.querySelectorAll("[data-file]")];
 const tabs = [...document.querySelectorAll("[data-view]")];
 const state = {image: "", original: "", regions: [], result: null, view: "compare", busy: false, gemini: false};
@@ -33,6 +34,9 @@ async function busy(action) {
 }
 
 async function api(endpoint, data) {
+  if (localBrowser) {
+    return localBrowser[endpoint](data, {key: get("gemini-key").value.trim(), notice});
+  }
   const response = await fetch("/api/" + endpoint, {
     method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)
   });
@@ -178,6 +182,17 @@ async function rebuild() {
 }
 
 function modeHelp() {
+  const key = get("gemini-key");
+  if (key) {
+    const showKey = get("mode").value === "gemini";
+    get("key-fields").hidden = !showKey;
+    get("mode-help").textContent = showKey
+      ? "使用你自己的金鑰與 Gemini 額度。"
+      : get("mode").value === "glossary"
+        ? "適用英文範例與常見技術標籤，不需要金鑰。"
+        : "辨識後自行填寫譯文，未填區塊會保留原文。";
+    return;
+  }
   get("mode-help").textContent = {
     glossary: "適用英文技術標籤，詞庫外的文字可手動補譯。",
     gemini: state.gemini ? "只會將 OCR 文字送至 Google，圖片在本機處理。" : "尚未設定伺服器端 GEMINI_API_KEY。",
@@ -200,7 +215,7 @@ drop.addEventListener("drop", event => {
 });
 for (const button of samples) {
   button.addEventListener("click", () => busy(async () => {
-    const response = await fetch("/samples/" + button.dataset.file);
+    const response = await fetch((localBrowser ? "./samples/" : "/samples/") + button.dataset.file);
     if (!response.ok) throw Error("範例載入失敗。");
     const blob = await response.blob();
     await load(new File([blob], button.dataset.file, {type: blob.type}));
@@ -231,11 +246,15 @@ get("run").addEventListener("click", () => busy(async () => {
   const [source, target, engine, mode] = ["source", "target", "engine", "mode"].map(id => get(id).value);
   if (source === target) throw Error("請選擇不同的原文語言與目標語言。");
   if (mode === "glossary" && (source !== "en" || target !== "zh-TW")) throw Error("詞庫模式支援英文翻成繁體中文。");
+  if (localBrowser && mode === "gemini" && !get("gemini-key").value.trim()) {
+    throw Error("請先輸入你的 Gemini API Key，或選擇離線詞庫以試用。");
+  }
   resetOutput();
   notice("正在辨識圖片文字與座標…");
   const data = await api("ocr", {image: state.image, source, engine});
   Object.assign(state, {regions: data.regions, original: png(data.original), width: data.width, height: data.height, view: "ocr"});
-  get("info").textContent = `${data.width} × ${data.height} px · ${engine === "windows" ? "Windows OCR" : "PaddleOCR"}`;
+  const engineName = {"windows": "Windows OCR", "paddle": "PaddleOCR", "browser": "Tesseract.js"}[engine];
+  get("info").textContent = `${data.width} × ${data.height} px · ${engineName}`;
   showRegions();
   previews();
   notice("正在取得譯文…");
@@ -251,7 +270,7 @@ get("run").addEventListener("click", () => busy(async () => {
 }));
 
 modeHelp();
-fetch("/api/config").then(response => response.json()).then(config => {
+if (!localBrowser) fetch("/api/config").then(response => response.json()).then(config => {
   state.gemini = config.gemini;
   if (!config.windows) {
     get("engine").options[0].disabled = true;
