@@ -125,6 +125,7 @@ figcaption { margin-bottom: 6px; color: #45605b; font-size: 13px; font-weight: 6
 .region-list { margin-top: 11px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .region { display: grid; gap: 5px; background: #f7f9f5; border: 1px solid #e1e9e0; padding: 8px; border-radius: 8px; font-size: 12px; }
 .region strong { color: #265c49; overflow-wrap: anywhere; }
+.align-note { border-left: 1px solid #c4d3c8; margin-left: 3px; padding-left: 6px; font-size: 11px; white-space: nowrap; }
 .region textarea { resize: vertical; width: 100%; min-height: 37px; padding: 7px; }
 details { margin-top: 14px; font-size: 13px; }
 pre { overflow: auto; white-space: pre-wrap; padding: 10px; background: #eff4ef; }

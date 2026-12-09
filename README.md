@@ -6,7 +6,7 @@ AI 智慧圖片翻譯與版面重建系統
 
 開啟 [LayoutAI 線上版](https://ted087.github.io/LayoutAI/)，輸入你自己的 Gemini API Key 並上傳 JPG 或 PNG。也可改選「技術詞庫（免金鑰）」後載入範例。支援查看 OCR 座標、遮罩、背景修復、修改譯文及下載 PNG。
 
-GitHub Pages 版使用 Tesseract.js 進行瀏覽器內 OCR，再用 Canvas 做遮罩修補與文字重繪。瀏覽器直接把 OCR 文字與區塊 ID 送到 Google Gemini API。金鑰只在當前頁面使用，程式不會將它放入網址、證據紀錄或瀏覽器儲存空間。原圖與重建後的圖片由瀏覽器處理，無須啟動本機伺服器。第一次辨識某種語言時，需要下載該語言的 OCR 模型。
+GitHub Pages 版使用 Tesseract.js 進行瀏覽器內 OCR，再用 Canvas 做遮罩修補與文字重繪。瀏覽器直接把 OCR 文字、區塊 ID 和版面座標送到 Google Gemini API。Gemini 逐區塊指定靠左、置中或靠右，Canvas 依原本的文字框重繪。在詞庫和手動模式中，改用本機的版面座標判斷。金鑰只在當前頁面使用，程式不會將它放入網址、證據紀錄或瀏覽器儲存空間。原圖與重建後的圖片由瀏覽器處理，無須啟動本機伺服器。第一次辨識某種語言時，需要下載該語言的 OCR 模型。
 
 下面的 Windows 版保留 Python、Windows OCR／PaddleOCR、OpenCV 與 Pillow 的實作，供本機執行與比較。
 

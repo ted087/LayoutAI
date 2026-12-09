@@ -3,6 +3,7 @@ const options = ["file", "source", "target", "engine", "mode", "mask", "gemini-k
 const localBrowser = window.LayoutAIBrowser;
 const samples = [...document.querySelectorAll("[data-file]")];
 const tabs = [...document.querySelectorAll("[data-view]")];
+const alignmentLabels = {left: "靠左", center: "置中", right: "靠右"};
 const state = {image: "", original: "", regions: [], result: null, view: "compare", busy: false, gemini: false};
 const png = data => "data:image/png;base64," + data;
 
@@ -142,6 +143,13 @@ function showRegions() {
     row.className = "region";
     const label = document.createElement("strong");
     label.textContent = `${region.id} · ${region.text}`;
+    const alignment = alignmentLabels[region.alignment];
+    if (alignment) {
+      const tag = document.createElement("small");
+      tag.className = "align-note";
+      tag.textContent = alignment;
+      label.append(" ", tag);
+    }
     const field = document.createElement("textarea");
     field.rows = 1;
     field.maxLength = 300;
@@ -258,8 +266,11 @@ get("run").addEventListener("click", () => busy(async () => {
   showRegions();
   previews();
   notice("正在取得譯文…");
-  const {translations, evidence} = await api("translate", {source, target, mode, regions: state.regions});
-  for (const region of state.regions) region.translation = translations[region.id] || "";
+  const {translations, alignments, evidence} = await api("translate", {source, target, mode, regions: state.regions});
+  for (const region of state.regions) {
+    region.translation = translations[region.id] || "";
+    if (alignments) region.alignment = alignments[region.id];
+  }
   showRegions();
   if (evidence) {
     get("trace").hidden = false;

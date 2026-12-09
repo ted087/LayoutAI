@@ -46,7 +46,7 @@
       const total = step * lines.length - spacing;
       if (total <= height && metrics.every(metric => Math.max(
         metric.width, metric.actualBoundingBoxLeft + metric.actualBoundingBoxRight
-      ) <= width)) return {font, lines, ascent, step, total};
+      ) <= width)) return {font, lines, metrics, ascent, step, total};
     }
     return null;
   }
@@ -171,6 +171,8 @@
     const from = original.getContext("2d");
     const repairedContext = repaired.getContext("2d", {willReadFrequently: true});
     const write = result.getContext("2d");
+    write.textAlign = "left";
+    write.direction = "ltr";
     const maskContext = mask.getContext("2d", {alpha: false, willReadFrequently: true});
     repairedContext.drawImage(original, 0, 0);
     maskContext.fillStyle = "#000";
@@ -186,17 +188,23 @@
         continue;
       }
       const color = repairPatch(from, repairedContext, maskContext, box, mode);
-      fitted.push({box, layout, color});
+      fitted.push({box, layout, color, alignment: region.alignment || "left"});
     }
     write.drawImage(repaired, 0, 0);
-    write.textAlign = "center";
     write.textBaseline = "alphabetic";
-    for (const {box, layout, color} of fitted) {
+    for (const {box, layout, color, alignment} of fitted) {
       write.font = layout.font;
       write.fillStyle = color;
-      const x = (box.x0 + box.x1) / 2;
       const y = (box.y0 + box.y1 - layout.total) / 2 + layout.ascent;
-      layout.lines.forEach((line, row) => write.fillText(line, x, y + row * layout.step));
+      layout.lines.forEach((line, row) => {
+        const {actualBoundingBoxLeft: left, actualBoundingBoxRight: right} = layout.metrics[row];
+        const x = {
+          left: box.x0 + left,
+          center: (box.x0 + box.x1 + left - right) / 2,
+          right: box.x1 - right,
+        }[alignment];
+        write.fillText(line, x, y + row * layout.step);
+      });
     }
     return {result, repaired, mask, count: fitted.length, warnings};
   }

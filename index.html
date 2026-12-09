@@ -50,7 +50,7 @@
           <label>Gemini API Key
             <input id="gemini-key" type="password" autocomplete="off" spellcheck="false" placeholder="貼上你的 Gemini API Key" aria-describedby="key-help">
           </label>
-          <p id="key-help" class="fine">金鑰只在當前頁面使用。圖片留在瀏覽器，只有 OCR 文字會送到 Google。<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">取得金鑰 ↗</a></p>
+          <p id="key-help" class="fine">金鑰只在當前頁面使用。文字與版面座標會送到 Gemini 判斷翻譯和對齊，圖片留在瀏覽器。<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">取得金鑰 ↗</a></p>
         </div>
         <label>修補遮罩<select id="mask"><option value="ink">字形遮罩</option><option value="box">整框遮罩</option></select></label>
         <button type="button" id="run" class="primary" disabled>開始辨識與翻譯</button>
