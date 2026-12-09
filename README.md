@@ -10,6 +10,8 @@ GitHub Pages 版使用 Tesseract.js 進行瀏覽器內 OCR，再用 Canvas 做�
 
 下面的 Windows 版保留 Python、Windows OCR／PaddleOCR、OpenCV 與 Pillow 的實作，供本機執行與比較。
 
+公開版會讓相鄰、縮排相同且原圖字高接近的項目共用字級。繁中譯文會統一常見中文標點與空格。
+
 ## Windows 啟動
 
 在專題資料夾開啟 PowerShell，使用 Python 3.10 以上。

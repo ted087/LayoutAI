@@ -178,6 +178,16 @@ function summary() {
 
 async function rebuild() {
   notice("正在修復背景與重建文字…");
+  if (localBrowser) {
+    const fields = document.querySelectorAll(".region textarea");
+    state.regions.forEach((region, index) => {
+      const clean = localBrowser.normalizeTranslation(region.translation, get("target").value);
+      if (clean !== region.translation) {
+        region.translation = clean;
+        fields[index].value = clean;
+      }
+    });
+  }
   const response = await api("rebuild", {image: state.image, regions: state.regions, mask: get("mask").value});
   state.result = response;
   state.view = "compare";

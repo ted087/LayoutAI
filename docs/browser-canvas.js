@@ -19,8 +19,8 @@
     return {x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys)};
   }
 
-  function fit(context, text, width, height) {
-    for (let size = Math.min(100, Math.floor(height * 1.45)); size >= 8; size--) {
+  function fit(context, text, width, height, maxSize = 100) {
+    for (let size = Math.min(maxSize, Math.floor(height * 1.45)); size >= 8; size--) {
       const font = `700 ${size}px "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", sans-serif`;
       context.font = font;
       const lines = [];
@@ -46,9 +46,42 @@
       const total = step * lines.length - spacing;
       if (total <= height && metrics.every(metric => Math.max(
         metric.width, metric.actualBoundingBoxLeft + metric.actualBoundingBoxRight
-      ) <= width)) return {font, lines, metrics, ascent, step, total};
+      ) <= width)) return {size, font, lines, metrics, ascent, step, total};
     }
     return null;
+  }
+
+  function harmonizeListSizes(context, items) {
+    const groups = [];
+    for (const item of [...items].sort((a, b) => a.box.y0 - b.box.y0)) {
+      const {x0, y0, y1} = item.box;
+      const height = y1 - y0;
+      const group = groups.find(({first, last}) => {
+        const gap = y0 - last.y1;
+        return Math.abs(first.x0 - x0) <= Math.max(3, first.height * 0.24) &&
+          height >= first.height / 1.35 && height <= first.height * 1.35 &&
+          gap >= -height * 0.25 && gap <= Math.max(height, first.height) * 3;
+      });
+      if (group) {
+        group.items.push(item);
+        group.last = item.box;
+      } else {
+        groups.push({first: {x0, height}, last: item.box, items: [item]});
+      }
+    }
+    for (const {items: members} of groups) {
+      if (members.length < 2) continue;
+      let size = Math.min(...members.map(({layout}) => layout.size));
+      while (size >= 8) {
+        const layouts = members.map(({box, text, layout}) => layout.size === size
+          ? layout : fit(context, text, box.x1 - box.x0, box.y1 - box.y0, size));
+        if (layouts.every(layout => layout?.size === size)) {
+          members.forEach((member, index) => { member.layout = layouts[index]; });
+          break;
+        }
+        size = Math.min(...layouts.map(layout => layout?.size ?? 0));
+      }
+    }
   }
 
   function repairPatch(original, output, maskOutput, box, mode) {
@@ -187,9 +220,10 @@
         warnings.push(`${region.id} 譯文放不進原框，已保留原文。`);
         continue;
       }
-      const color = repairPatch(from, repairedContext, maskContext, box, mode);
-      fitted.push({box, layout, color, alignment: region.alignment || "left"});
+      fitted.push({box, text, layout, alignment: region.alignment || "left"});
     }
+    harmonizeListSizes(write, fitted);
+    for (const item of fitted) item.color = repairPatch(from, repairedContext, maskContext, item.box, mode);
     write.drawImage(repaired, 0, 0);
     write.textBaseline = "alphabetic";
     for (const {box, layout, color, alignment} of fitted) {
